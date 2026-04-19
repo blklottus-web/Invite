@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Delu</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Dancing+Script:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --parchment: #f4e8c1;
+    --parchment-dark: #e8d5a3;
+    --ink: #2c1a0e;
+    --ink-light: #5a3e28;
+    --wax: #8b1a1a;
+    --wax-shine: #c0392b;
+    --gold: #b8860b;
+    --gold-light: #daa520;
+    --shadow: rgba(44, 26, 14, 0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #1a0f07;
+    font-family: 'Cormorant Garamond', serif;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 999; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.3;
+  }
+
+  /* ── PAGES ── */
+  .page {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.8s ease;
+  }
+  .page.active { opacity: 1; pointer-events: all; }
+
+  /* ── BACKGROUND CANDLE GLOW ── */
+  .bg-glow {
+    position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 60%, #3d1f0a 0%, #1a0f07 100%);
+  }
+
+  /* ─────────────────────────────── PAGE 1 ─── */
+  #page1 { z-index: 10; }
+  #page1.active { opacity: 1; }
+
+  .envelope-scene {
+    position: relative;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    width: 100vw; height: 100vh;
+  }
+
+  /* Floating dust particles */
+  .particles {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  }
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--gold-light);
+    border-radius: 50%;
+    animation: float linear infinite;
+    opacity: 0;
+  }
+  @keyframes float {
+    0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.3; }
+    100% { transform: translateY(-10vh) translateX(30px); opacity: 0; }
+  }
+
+  /* ── ENVELOPE ── */
+  .envelope-wrapper {
+    position: relative; z-index: 2;
+    animation: envAppear 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+  }
+  @keyframes envAppear {
+    from { opacity: 0; transform: translateY(30px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .envelope {
+    width: min(380px, 86vw);
+    height: calc(min(380px, 86vw) / 1.6);
+    position: relative;
+    cursor: pointer;
+    filter: drop-shadow(0 20px 50px rgba(0,0,0,0.75));
+  }
+
+  /* Envelope body */
+  .env-body {
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, #e8d49a 0%, #d4b96a 50%, #c9a84c 100%);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .env-body::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 0% 100%, rgba(101,67,33,0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at 100% 0%, rgba(255,240,180,0.2) 0%, transparent 40%);
+  }
+
+  /* Side triangles (left & right flaps) */
+  .env-flap-left, .env-flap-right {
+    position: absolute; top: 0; bottom: 0;
+    width: 0; height: 0;
+    border-style: solid;
+  }
+  .env-flap-left {
+    left: 0;
+    border-width: 0;
+    border-left: calc(min(380px, 86vw) * 0.5) solid transparent;
+    border-bottom: calc(min(380px, 86vw) / 1.6 * 0.5) solid transparent;
+    border-top: calc(min(380px, 86vw) / 1.6 * 0.5) solid transparent;
+    /* done via SVG instead */
+  }
+
+  /* Full SVG envelope */
+  .env-svg {
+    width: 100%; height: 100%;
+    display: block;
+  }
+
+  /* "Para Delu" label on envelope */
+  .env-address {
+    position: absolute;
+    top: 35%;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    width: 80%;
+  }
+  .env-address-name {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: clamp(22px, 5.5vw, 30px);
+    color: var(--ink);
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(255,240,180,0.3);
+    animation: fadeIn 0.8s ease 1.4s both;
+  }
+
+  /* Wax seal on envelope */
+  .env-seal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 70px; height: 70px;
+    background: radial-gradient(circle at 35% 30%, var(--wax-shine), var(--wax) 55%, #5a0d0d);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow:
+      0 4px 18px rgba(139,26,26,0.65),
+      0 0 0 3px rgba(184,134,11,0.35),
+      inset 0 -2px 6px rgba(0,0,0,0.4);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    animation: fadeIn 0.8s ease 1.8s both;
+    cursor: pointer;
+    z-index: 3;
+  }
+  .env-seal::before {
+    content: '';
+    position: absolute; inset: 5px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,200,100,0.25);
+  }
+  .env-seal:hover {
+    transform: translate(-50%, -50%) scale(1.08);
+    box-shadow: 0 6px 26px rgba(139,26,26,0.8), 0 0 0 3px rgba(218,165,32,0.5), inset 0 -2px 6px rgba(0,0,0,0.4);
+  }
+  .env-seal:active { transform: translate(-50%, -50%) scale(0.97); }
+
+  .env-seal-letter {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 26px;
+    color: rgba(255,240,200,0.9);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    user-select: none;
+  }
+
+  .seal-hint {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.7;
+    white-space: nowrap;
+    animation: fadeIn 0.8s ease 2.2s both;
+    pointer-events: none;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─────────────────────────────── PAGE 2 ─── */
+  #page2 { z-index: 9; }
+
+  .invite-parchment {
+    width: min(460px, 90vw);
+    background: var(--parchment);
+    border-radius: 2px;
+    padding: 56px 52px 60px;
+    position: relative;
+    box-shadow:
+      0 0 0 1px rgba(139,86,14,0.25),
+      0 20px 80px rgba(0,0,0,0.8),
+      inset 0 0 80px rgba(184,134,11,0.1);
+    animation: slideUp 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    overflow: hidden;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(60px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+
+  .invite-parchment::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(139,100,40,0.07) 27px, rgba(139,100,40,0.07) 28px);
+    pointer-events: none;
+  }
+  .invite-parchment::after {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 0% 0%, rgba(101,67,33,0.25) 0%, transparent 35%),
+      radial-gradient(ellipse at 100% 100%, rgba(101,67,33,0.25) 0%, transparent 35%);
+    pointer-events: none;
+  }
+
+  .invite-inner { position: relative; z-index: 1; }
+
+  .invite-header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .invite-ornament-top {
+    font-size: 22px;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 12px;
+    letter-spacing: 8px;
+  }
+
+  .invite-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(30px, 7vw, 42px);
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  .invite-subtitle {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .invite-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 24px 0;
+  }
+  .invite-divider::before,
+  .invite-divider::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold-light), transparent);
+  }
+  .invite-divider-icon { color: var(--gold); font-size: 14px; }
+
+  .invite-text {
+    font-family: 'IM Fell English', serif;
+    font-size: clamp(15px, 3.5vw, 18px);
+    color: var(--ink);
+    line-height: 2;
+    text-align: center;
+    font-style: italic;
+  }
+
+  .invite-text .highlight {
+    font-style: normal;
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.25em;
+    color: var(--wax);
+    display: inline-block;
+  }
+
+  .invite-details {
+    margin-top: 28px;
+    padding: 20px 24px;
+    border: 1px solid rgba(184,134,11,0.3);
+    background: rgba(184,134,11,0.06);
+    position: relative;
+  }
+  .invite-details::before {
+    content: '✦';
+    position: absolute;
+    top: -9px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--parchment);
+    padding: 0 8px;
+    color: var(--gold);
+    font-size: 12px;
+  }
+
+  .detail-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(13px, 3vw, 15px);
+    color: var(--ink-light);
+  }
+  .detail-row:last-child { margin-bottom: 0; }
+  .detail-icon { color: var(--gold); font-size: 14px; flex-shrink: 0; margin-top: 2px; }
+  .detail-text { line-height: 1.5; }
+  .detail-text strong {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 1.05em;
+    color: var(--ink);
+    display: block;
+  }
+
+  .invite-footer-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 28px 0 20px;
+  }
+  .invite-footer-divider::before,
+  .invite-footer-divider::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(to right, transparent, rgba(184,134,11,0.4), transparent);
+  }
+  .invite-footer-divider span { color: var(--gold); font-size: 10px; letter-spacing: 3px; }
+
+  .invite-cta {
+    text-align: center;
+  }
+  .invite-cta-btn {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--ink);
+    background: none;
+    border: 1px solid rgba(184,134,11,0.5);
+    padding: 12px 32px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.25s ease;
+    position: relative;
+  }
+  .invite-cta-btn::before, .invite-cta-btn::after {
+    content: '✦';
+    position: absolute; top: 50%; transform: translateY(-50%);
+    color: var(--gold); font-size: 8px; opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .invite-cta-btn::before { left: 10px; }
+  .invite-cta-btn::after  { right: 10px; }
+  .invite-cta-btn:hover {
+    background: rgba(184,134,11,0.1);
+    border-color: var(--gold);
+    color: var(--ink);
+  }
+  .invite-cta-btn:hover::before,
+  .invite-cta-btn:hover::after { opacity: 1; }
+
+  /* ─────────────────────────────── PAGE 3 ─── */
+  #page3 { z-index: 8; }
+
+  .response-scene {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 0;
+    width: min(400px, 90vw);
+  }
+
+  .response-heading {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(22px, 5vw, 30px);
+    color: var(--parchment);
+    text-align: center;
+    margin-bottom: 36px;
+    opacity: 0.85;
+    animation: fadeIn 0.8s ease 0.3s both;
+  }
+
+  .response-card {
+    width: 100%;
+    background: var(--parchment);
+    padding: 40px 44px;
+    position: relative;
+    box-shadow:
+      0 0 0 1px rgba(139,86,14,0.2),
+      0 20px 60px rgba(0,0,0,0.7);
+    animation: slideUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+    overflow: hidden;
+  }
+
+  .response-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(139,100,40,0.07) 27px, rgba(139,100,40,0.07) 28px);
+    pointer-events: none;
+  }
+
+  .response-inner { position: relative; z-index: 1; }
+
+  .response-question {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: clamp(16px, 3.5vw, 20px);
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 32px;
+    line-height: 1.5;
+  }
+
+  .response-buttons {
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .resp-btn {
+    width: 100%;
+    padding: 16px 20px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(15px, 3.5vw, 18px);
+    letter-spacing: 0.5px;
+    position: relative;
+    transition: all 0.25s ease;
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .resp-btn-accept {
+    background: var(--wax);
+    color: rgba(255,240,210,0.95);
+    box-shadow: 0 4px 20px rgba(139,26,26,0.4);
+  }
+  .resp-btn-accept:hover {
+    background: var(--wax-shine);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(139,26,26,0.55);
+  }
+  .resp-btn-accept:active { transform: translateY(0); }
+
+  .resp-btn-decline {
+    background: transparent;
+    color: var(--ink-light);
+    border: 1px solid rgba(92,62,28,0.3);
+  }
+  .resp-btn-decline:hover {
+    background: rgba(92,62,28,0.06);
+    border-color: rgba(92,62,28,0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-icon { font-size: 18px; flex-shrink: 0; }
+  .btn-text { flex: 1; text-align: left; }
+  .btn-label { display: block; font-weight: 600; line-height: 1; }
+  .btn-sublabel {
+    display: block;
+    font-size: 0.75em;
+    opacity: 0.7;
+    margin-top: 3px;
+    font-style: italic;
+    font-family: 'IM Fell English', serif;
+  }
+
+  /* ── RESPONSE MESSAGES ── */
+  .response-msg {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(26,15,7,0.97);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .response-msg.visible { opacity: 1; pointer-events: all; }
+
+  .response-msg-inner {
+    text-align: center;
+    padding: 40px;
+    max-width: 360px;
+  }
+  .response-msg-icon { font-size: 48px; display: block; margin-bottom: 20px; }
+
+  .response-msg-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: 38px;
+    margin-bottom: 12px;
+  }
+  .response-msg-body {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 17px;
+    line-height: 1.7;
+    opacity: 0.85;
+  }
+
+  .accept-msg  { color: var(--parchment); }
+  .decline-msg { color: #a89070; }
+
+  /* scrollbar for parchment */
+  .invite-parchment::-webkit-scrollbar { width: 4px; }
+  .invite-parchment::-webkit-scrollbar-track { background: transparent; }
+  .invite-parchment::-webkit-scrollbar-thumb { background: rgba(139,100,40,0.3); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+
+<!-- Particles -->
+<div class="particles" id="particles"></div>
+
+<!-- ══════════ PAGE 1 ══════════ -->
+<div class="page active" id="page1">
+  <div class="envelope-scene">
+    <div class="envelope-wrapper">
+      <div class="envelope">
+        <!-- SVG Envelope -->
+        <svg class="env-svg" viewBox="0 0 380 238" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="envBody" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%"   stop-color="#eedfa0"/>
+              <stop offset="50%"  stop-color="#d4b96a"/>
+              <stop offset="100%" stop-color="#c9a84c"/>
+            </linearGradient>
+            <linearGradient id="envFlap" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%"   stop-color="#c9a84c"/>
+              <stop offset="100%" stop-color="#b8962e"/>
+            </linearGradient>
+            <linearGradient id="envSide" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#b8962e"/>
+              <stop offset="100%" stop-color="#c9a84c"/>
+            </linearGradient>
+            <filter id="envShadow">
+              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.25)"/>
+            </filter>
+          </defs>
+
+          <!-- Body -->
+          <rect x="0" y="0" width="380" height="238" rx="3" fill="url(#envBody)"/>
+
+          <!-- Aged corner darkening -->
+          <radialGradient id="c1" cx="0%" cy="0%" r="50%"><stop offset="0%" stop-color="#7a4f1a" stop-opacity="0.35"/><stop offset="100%" stop-color="transparent"/></radialGradient>
+          <radialGradient id="c2" cx="100%" cy="0%" r="50%"><stop offset="0%" stop-color="#7a4f1a" stop-opacity="0.25"/><stop offset="100%" stop-color="transparent"/></radialGradient>
+          <radialGradient id="c3" cx="0%" cy="100%" r="50%"><stop offset="0%" stop-color="#7a4f1a" stop-opacity="0.3"/><stop offset="100%" stop-color="transparent"/></radialGradient>
+          <radialGradient id="c4" cx="100%" cy="100%" r="50%"><stop offset="0%" stop-color="#7a4f1a" stop-opacity="0.3"/><stop offset="100%" stop-color="transparent"/></radialGradient>
+          <rect x="0" y="0" width="380" height="238" rx="3" fill="url(#c1)"/>
+          <rect x="0" y="0" width="380" height="238" rx="3" fill="url(#c2)"/>
+          <rect x="0" y="0" width="380" height="238" rx="3" fill="url(#c3)"/>
+          <rect x="0" y="0" width="380" height="238" rx="3" fill="url(#c4)"/>
+
+          <!-- Left flap -->
+          <polygon points="0,0 190,138 0,238" fill="url(#envSide)" opacity="0.75" filter="url(#envShadow)"/>
+          <!-- Right flap -->
+          <polygon points="380,0 190,138 380,238" fill="url(#envSide)" opacity="0.65" filter="url(#envShadow)"/>
+          <!-- Bottom flap -->
+          <polygon points="0,238 190,138 380,238" fill="#c2993a" opacity="0.85"/>
+
+          <!-- Top flap (closed) -->
+          <polygon points="0,0 190,118 380,0" fill="url(#envFlap)" opacity="0.9" filter="url(#envShadow)"/>
+
+          <!-- Border -->
+          <rect x="0.5" y="0.5" width="379" height="237" rx="3" fill="none" stroke="rgba(139,86,14,0.4)" stroke-width="1"/>
+
+          <!-- Inner fold lines -->
+          <line x1="0" y1="0" x2="190" y2="138" stroke="rgba(101,67,14,0.2)" stroke-width="0.5"/>
+          <line x1="380" y1="0" x2="190" y2="138" stroke="rgba(101,67,14,0.2)" stroke-width="0.5"/>
+          <line x1="0" y1="238" x2="190" y2="138" stroke="rgba(101,67,14,0.15)" stroke-width="0.5"/>
+          <line x1="380" y1="238" x2="190" y2="138" stroke="rgba(101,67,14,0.15)" stroke-width="0.5"/>
+
+          <!-- Para Delu text -->
+          <text x="190" y="88" text-anchor="middle"
+            font-family="IM Fell English, serif" font-style="italic"
+            font-size="28" fill="#2c1a0e" opacity="0.9">Para Delu</text>
+
+          <!-- Wax seal (circle + inner ring + letter) -->
+          <defs>
+            <radialGradient id="sealGrad" cx="35%" cy="30%" r="65%">
+              <stop offset="0%"   stop-color="#c0392b"/>
+              <stop offset="55%"  stop-color="#8b1a1a"/>
+              <stop offset="100%" stop-color="#5a0d0d"/>
+            </radialGradient>
+          </defs>
+          <circle cx="190" cy="138" r="36" fill="url(#sealGrad)" filter="url(#envShadow)"/>
+          <circle cx="190" cy="138" r="30" fill="none" stroke="rgba(255,200,100,0.25)" stroke-width="1"/>
+          <circle cx="190" cy="138" r="36" fill="none" stroke="rgba(184,134,11,0.4)" stroke-width="2"/>
+          <text x="190" y="146" text-anchor="middle"
+            font-family="IM Fell English, serif" font-style="italic"
+            font-size="26" fill="rgba(255,240,200,0.92)">F</text>
+
+          <!-- Invisible click target over seal -->
+          <circle cx="190" cy="138" r="38" fill="transparent" style="cursor:pointer" onclick="goToPage(2)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE 2 ══════════ -->
+<div class="page" id="page2">
+  <div class="invite-parchment">
+    <div class="invite-inner">
+
+      <div class="invite-header">
+        <span class="invite-ornament-top">✦ &nbsp; ✦ &nbsp; ✦</span>
+        <div class="invite-title">Una invitación</div>
+        <div class="invite-subtitle">para consideración</div>
+      </div>
+
+      <div class="invite-divider">
+        <span class="invite-divider-icon">◆</span>
+      </div>
+
+      <p class="invite-text">
+        Te invito a reunirte conmigo<br>
+        este <span class="highlight">sábado 18 de Abril</span><br><br>
+        porque me gustas,<br>
+        te disfruto,<br>
+        y porque <span class="highlight">se puede.</span>
+      </p>
+
+      <div class="invite-details">
+        <div class="detail-row">
+          <span class="detail-icon">⏱</span>
+          <div class="detail-text">
+            <strong>Horario</strong>
+            A confirmar según los invitados que acepten.
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon">✦</span>
+          <div class="detail-text">
+            <strong>Código de vestimenta</strong>
+            Casual con un toque de esfuerzo.
+          </div>
+        </div>
+      </div>
+
+      <div class="invite-footer-divider">
+        <span>R.S.V.P</span>
+      </div>
+
+      <div class="invite-cta">
+        <button class="invite-cta-btn" onclick="goToPage(3)">
+          Responder
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE 3 ══════════ -->
+<div class="page" id="page3">
+  <div class="response-scene">
+    <p class="response-heading">Tu respuesta</p>
+
+    <div class="response-card">
+      <div class="response-inner">
+        <p class="response-question">¿Qué dices?</p>
+
+        <div class="response-buttons">
+          <button class="resp-btn resp-btn-accept" onclick="showResponse('accept')">
+            <span class="btn-icon">✦</span>
+            <span class="btn-text">
+              <span class="btn-label">Acepto</span>
+              <span class="btn-sublabel">Ahí nos vemos</span>
+            </span>
+          </button>
+
+          <button class="resp-btn resp-btn-decline" onclick="showResponse('decline')">
+            <span class="btn-icon">◇</span>
+            <span class="btn-text">
+              <span class="btn-label">En otra ocasión</span>
+              <span class="btn-sublabel">Por ahora no puede ser</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ RESPONSE OVERLAYS ══════════ -->
+<div class="response-msg" id="msg-accept">
+  <div class="response-msg-inner accept-msg">
+    <span class="response-msg-icon">✦</span>
+    <div class="response-msg-title">¡Excelente!</div>
+    <p class="response-msg-body">
+      Me alegra.<br>
+      Confirmamos hora<br>
+      y nos vemos&nbsp;;)
+    </p>
+  </div>
+</div>
+
+<div class="response-msg" id="msg-decline">
+  <div class="response-msg-inner decline-msg">
+    <span class="response-msg-icon">◇</span>
+    <div class="response-msg-title">Entendido.</div>
+    <p class="response-msg-body">
+      La invitación queda en pie<br>
+      para cuando se pueda.<br>
+      Sin prisa.
+    </p>
+  </div>
+</div>
+
+<script>
+  // ── Particles ──
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (8 + Math.random() * 14) + 's';
+    p.style.animationDelay    = (Math.random() * 12) + 's';
+    p.style.width  = (1 + Math.random() * 2) + 'px';
+    p.style.height = p.style.width;
+    container.appendChild(p);
+  }
+
+  // ── Navigation ──
+  function goToPage(n) {
+    document.querySelectorAll('.page').forEach((p, i) => {
+      p.classList.toggle('active', i === n - 1);
+    });
+  }
+
+  // ── Response overlays ──
+  function showResponse(type) {
+    const el = document.getElementById('msg-' + type);
+    el.classList.add('visible');
+  }
+</script>
+</body>
+</html>
